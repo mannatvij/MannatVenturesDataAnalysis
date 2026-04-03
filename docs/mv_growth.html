@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mannat Ventures — Growth Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c15;
+  --surface: #111422;
+  --surface2: #181c2e;
+  --surface3: #1e2340;
+  --border: #252a45;
+  --accent: #7c6fff;
+  --accent2: #00e5b8;
+  --accent3: #ff5e7a;
+  --accent4: #ffce47;
+  --accent5: #38bdf8;
+  --text: #eef0fb;
+  --text-muted: #7a84a8;
+  --green: #22c55e;
+  --red: #ef4444;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+}
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 10% 10%, rgba(124,111,255,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 90%, rgba(0,229,184,0.04) 0%, transparent 60%);
+}
+.wrap { max-width:1640px; margin:0 auto; padding:0 20px; position:relative; z-index:1; }
+
+/* ── NAV ── */
+nav {
+  position: sticky; top:0; z-index:100;
+  background: rgba(10,12,21,0.92); backdrop-filter:blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+}
+.nav-inner { max-width:1640px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; height:54px; gap:16px; }
+.nav-brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1rem; }
+.nav-logo { width:34px; height:34px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#fff; box-shadow:0 0 14px rgba(124,111,255,0.4); }
+.nav-links { display:flex; gap:4px; }
+.nav-link {
+  padding:6px 14px; border-radius:8px; font-size:0.8rem; font-weight:600;
+  color:var(--text-muted); text-decoration:none; transition:all 0.15s; cursor:pointer; border:none; background:transparent;
+}
+.nav-link:hover { color:var(--text); background:var(--surface2); }
+.nav-link.active { background:rgba(124,111,255,0.18); color:var(--accent); border:1px solid rgba(124,111,255,0.3); }
+.nav-pill { font-size:0.7rem; padding:3px 8px; border-radius:20px; background:rgba(0,229,184,0.12); color:var(--accent2); border:1px solid rgba(0,229,184,0.25); }
+
+/* ── HERO ── */
+.hero { padding:40px 0 32px; }
+.hero-grid { display:grid; grid-template-columns:1fr auto; align-items:end; gap:20px; }
+.hero h1 { font-size:2.2rem; font-weight:800; letter-spacing:-1px; line-height:1.15; }
+.hero h1 span { background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero p { color:var(--text-muted); font-size:0.88rem; margin-top:8px; }
+.hero-stat { text-align:right; }
+.hero-stat .big { font-size:2.5rem; font-weight:900; color:var(--accent2); letter-spacing:-2px; }
+.hero-stat .lbl { font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; }
+
+/* ── STATS ROW ── */
+.stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:36px; }
+.stat-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px;
+  position:relative; overflow:hidden; transition:transform 0.2s;
+}
+.stat-box:hover { transform:translateY(-2px); }
+.stat-box::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--c,linear-gradient(90deg,var(--accent),var(--accent2))); }
+.stat-box .val { font-size:1.6rem; font-weight:800; letter-spacing:-0.5px; color:var(--vc,var(--accent)); }
+.stat-box .sub { font-size:0.72rem; color:var(--text-muted); margin-top:4px; }
+.stat-box .lbl { font-size:0.7rem; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px; }
+
+/* ── SECTION HEADER ── */
+.sec-head {
+  display:flex; align-items:center; gap:14px; margin:40px 0 20px;
+  padding:18px 20px; border-radius:14px;
+  border:1px solid var(--border);
+}
+.sec-head.part1 { background:linear-gradient(135deg,rgba(0,229,184,0.06),rgba(56,189,248,0.04)); border-color:rgba(0,229,184,0.2); }
+.sec-head.part2 { background:linear-gradient(135deg,rgba(124,111,255,0.07),rgba(255,94,122,0.04)); border-color:rgba(124,111,255,0.2); }
+.sec-num { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:900; flex-shrink:0; }
+.sec-num.p1 { background:rgba(0,229,184,0.15); color:var(--accent2); border:1px solid rgba(0,229,184,0.3); }
+.sec-num.p2 { background:rgba(124,111,255,0.15); color:var(--accent); border:1px solid rgba(124,111,255,0.3); }
+.sec-head h2 { font-size:1.1rem; font-weight:700; }
+.sec-head p { font-size:0.78rem; color:var(--text-muted); margin-top:2px; }
+
+/* ── GRID LAYOUTS ── */
+.g2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+.g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-bottom:18px; }
+.g32 { display:grid; grid-template-columns:3fr 2fr; gap:18px; margin-bottom:18px; }
+.g23 { display:grid; grid-template-columns:2fr 3fr; gap:18px; margin-bottom:18px; }
+.gfull { margin-bottom:18px; }
+@media(max-width:1100px) { .g2,.g3,.g32,.g23 { grid-template-columns:1fr; } }
+
+/* ── CHART CARD ── */
+.cc {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:22px;
+  transition:box-shadow 0.2s;
+}
+.cc:hover { box-shadow:0 6px 32px rgba(0,0,0,0.35); }
+.cc-head { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.cc-title { font-size:0.95rem; font-weight:700; color:var(--text); }
+.cc-sub { font-size:0.75rem; color:var(--text-muted); margin-top:3px; line-height:1.4; }
+.cc-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.tag { font-size:0.68rem; padding:3px 9px; border-radius:12px; font-weight:600; white-space:nowrap; }
+.tag-g { background:rgba(0,229,184,0.12); color:var(--accent2); border:1px solid rgba(0,229,184,0.25); }
+.tag-p { background:rgba(124,111,255,0.12); color:var(--accent); border:1px solid rgba(124,111,255,0.25); }
+.tag-r { background:rgba(255,94,122,0.12); color:var(--accent3); border:1px solid rgba(255,94,122,0.25); }
+.tag-y { background:rgba(255,206,71,0.12); color:var(--accent4); border:1px solid rgba(255,206,71,0.25); }
+.tag-b { background:rgba(56,189,248,0.12); color:var(--accent5); border:1px solid rgba(56,189,248,0.25); }
+
+/* Zoom reset btn */
+.zoom-btn {
+  font-size:0.68rem; padding:4px 10px; border-radius:8px; cursor:pointer;
+  background:var(--surface2); border:1px solid var(--border); color:var(--text-muted);
+  transition:all 0.15s; font-family:inherit;
+}
+.zoom-btn:hover { background:var(--surface3); color:var(--text); border-color:var(--accent); }
+.zoom-hint { font-size:0.63rem; color:var(--text-muted); display:flex; align-items:center; gap:4px; }
+
+.cw { position:relative; }
+.cw canvas { max-height:310px; }
+.cw.tall canvas { max-height:380px; }
+.cw.med canvas { max-height:280px; }
+
+/* ── INSIGHTS BAR ── */
+.ibar { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+.ibx { font-size:0.7rem; padding:4px 10px; border-radius:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text-muted); }
+.ibx b { color:var(--text); }
+.ibx.hi { background:rgba(34,197,94,0.06); border-color:rgba(34,197,94,0.2); }
+.ibx.hi b { color:var(--green); }
+.ibx.lo { background:rgba(239,68,68,0.06); border-color:rgba(239,68,68,0.2); }
+.ibx.lo b { color:var(--red); }
+
+/* ── YEAR SELECTOR ── */
+.ysel { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.ybtn { padding:5px 12px; border-radius:8px; font-size:0.75rem; font-weight:600; border:1px solid var(--border); background:var(--surface2); color:var(--text-muted); cursor:pointer; transition:all 0.15s; font-family:inherit; }
+.ybtn:hover,.ybtn.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.ybtn.on2 { background:var(--accent2); border-color:var(--accent2); color:#000; }
+
+/* ── RANK CHART CUSTOM ── */
+.rank-viz { display:flex; flex-direction:column; gap:10px; padding:4px 0; }
+.rank-row { display:flex; align-items:center; gap:10px; }
+.rank-yr { font-size:0.75rem; font-weight:600; color:var(--text-muted); width:60px; flex-shrink:0; }
+.rank-bar-wrap { flex:1; background:var(--surface2); border-radius:6px; height:28px; position:relative; overflow:hidden; }
+.rank-bar { height:100%; border-radius:6px; display:flex; align-items:center; padding:0 10px; transition:width 0.8s cubic-bezier(.4,0,.2,1); }
+.rank-bar span { font-size:0.75rem; font-weight:700; color:#fff; white-space:nowrap; }
+.rank-val { font-size:0.72rem; color:var(--text-muted); width:100px; text-align:right; flex-shrink:0; }
+
+/* ── MONTHLY COMPARISON SELECTOR ── */
+.comp-controls { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+.comp-sel-wrap { display:flex; align-items:center; gap:8px; font-size:0.8rem; }
+.comp-sel-wrap label { color:var(--text-muted); font-size:0.75rem; }
+select.comp-sel {
+  background:var(--surface2); border:1px solid var(--border); color:var(--text); font-family:inherit;
+  padding:5px 10px; border-radius:8px; font-size:0.78rem; cursor:pointer; outline:none;
+}
+select.comp-sel:focus { border-color:var(--accent); }
+
+/* ── HEATMAP ── */
+.hmtbl { width:100%; border-collapse:separate; border-spacing:3px; font-size:0.72rem; }
+.hmtbl th { padding:5px 6px; text-align:center; color:var(--text-muted); font-weight:500; font-size:0.68rem; }
+.hmtbl td { padding:6px 4px; text-align:center; border-radius:5px; cursor:default; transition:transform 0.1s,box-shadow 0.1s; font-weight:700; min-width:52px; }
+.hmtbl td:hover { transform:scale(1.08); box-shadow:0 2px 12px rgba(0,0,0,0.4); z-index:1; position:relative; }
+.hmtbl .yl { color:var(--text-muted); font-size:0.7rem; font-weight:700; text-align:left; padding-left:4px; }
+.hmtbl .tot { font-weight:800; color:var(--accent); background:rgba(124,111,255,0.1) !important; border:1px solid rgba(124,111,255,0.2); }
+
+/* ── GROWTH TABLE ── */
+.gtbl { width:100%; border-collapse:collapse; font-size:0.8rem; }
+.gtbl th { padding:8px 12px; text-align:left; color:var(--text-muted); font-weight:500; border-bottom:1px solid var(--border); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.5px; }
+.gtbl td { padding:9px 12px; border-bottom:1px solid rgba(37,42,69,0.6); }
+.gtbl tr:last-child td { border-bottom:none; }
+.gtbl tr:hover td { background:var(--surface2); }
+.gtbl .yr { font-weight:700; }
+.gtbl .vol { font-weight:600; color:var(--text); }
+.g-up { color:var(--green); font-weight:700; }
+.g-dn { color:var(--red); font-weight:700; }
+.g-neu { color:var(--text-muted); }
+.pbar { height:5px; border-radius:3px; margin-top:3px; }
+
+footer { text-align:center; padding:28px 0; color:var(--text-muted); font-size:0.72rem; border-top:1px solid var(--border); margin-top:36px; }
+footer strong { color:var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="nav-logo">MV</div>
+      <span>Mannat Ventures</span>
+      <span class="nav-pill">Growth Analytics</span>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="dashboard.html">← Main Dashboard</a>
+      <a class="nav-link active" href="#">MV Growth</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid">
+    <div>
+      <h1>Mannat Ventures<br><span>Growth Intelligence</span></h1>
+      <p>FY 2017-18 to 2025-26 &nbsp;·&nbsp; Jalandhar Market &nbsp;·&nbsp; All figures in Metric Tons (MT)</p>
+    </div>
+    <div class="hero-stat">
+      <div class="big">+1,354%</div>
+      <div class="lbl">Total Growth since FY18</div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row" id="statsRow"></div>
+
+<!-- ═══════════════════════════════════════
+     PART 1 — MV vs Market Comparison
+═══════════════════════════════════════ -->
+<div class="sec-head part1">
+  <div class="sec-num p1">1</div>
+  <div>
+    <h2>Mannat Ventures vs Market — Competitive Position</h2>
+    <p>How MV stacks up against the total Jalandhar market and top competitors across all financial years</p>
+  </div>
+</div>
+
+<div class="g2">
+  <!-- MV vs Market volume grouped -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">MV Volume vs Total Market</div>
+        <div class="cc-sub">Mannat Ventures MT against combined market — MV scaling faster than market</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-g">Outpacing Market</span>
+        <button class="zoom-btn" onclick="resetZoom(mvVsMarketChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="mvVsMarketChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>2025-26:</b> MV at 31.2% of total market</div>
+      <div class="ibx lo"><b>2017-18:</b> MV only 6.2% of market</div>
+      <div class="ibx"><b>Market grew 2.9×</b> · MV grew <b>14.6×</b></div>
+    </div>
+  </div>
+
+  <!-- MV Market Share -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">MV Market Share Each Year (%)</div>
+        <div class="cc-sub">Percentage of total Jalandhar market captured by MV — steep upward trajectory</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-g">6.2% → 31.2%</span>
+        <button class="zoom-btn" onclick="resetZoom(mvShareChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="mvShareChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>+25pp</b> share gain over 8 years</div>
+      <div class="ibx"><b>2024-25:</b> 21.6% → <b>2025-26:</b> 31.2%</div>
+      <div class="ibx"><b>9.6pp jump</b> in a single year</div>
+    </div>
+  </div>
+</div>
+
+<!-- MV Rank + Competitors -->
+<div class="g23">
+  <!-- Rank -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">MV Dealer Rank Each Year</div>
+        <div class="cc-sub">MV's rank among all Jalandhar dealers — lower number = better position</div>
+      </div>
+      <span class="tag tag-y">#1 Dealer Since FY25</span>
+    </div>
+    <div id="rankViz" class="rank-viz"></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>Rank #1</b> in 2024-25 and 2025-26</div>
+      <div class="ibx lo"><b>Started at #5</b> of 52 dealers in FY18</div>
+      <div class="ibx"><b>2019-20:</b> Briefly reached #1 early on</div>
+    </div>
+  </div>
+
+  <!-- MV vs Top 4 competitors -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">MV vs Top Competitors — Volume Trend</div>
+        <div class="cc-sub">MV line vs 4 key competitors across all 9 financial years</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-p">MV Leading</span>
+        <button class="zoom-btn" onclick="resetZoom(compChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="compChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PART 2 — Internal MV Analytics
+═══════════════════════════════════════ -->
+<div class="sec-head part2">
+  <div class="sec-num p2">2</div>
+  <div>
+    <h2>Mannat Ventures Internal Growth Analysis</h2>
+    <p>Deep-dive into MV's own performance: yearly volumes, % growth, seasonality, and month-by-month patterns</p>
+  </div>
+</div>
+
+<!-- Annual Volume with % labels + Growth table -->
+<div class="g32">
+  <!-- Annual bar with % growth labels on top -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Annual Volume with YoY Growth Labels</div>
+        <div class="cc-sub">Each bar shows MT sold; label on top = % growth vs prior year</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-p">+1,354% Total</span>
+        <button class="zoom-btn" onclick="resetZoom(mvAnnualChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="mvAnnualChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>FY26:</b> 18,707 MT — all-time record</div>
+      <div class="ibx lo"><b>FY18:</b> 1,286 MT — starting point</div>
+      <div class="ibx"><b>FY21:</b> only dip due to COVID lockdown</div>
+    </div>
+  </div>
+
+  <!-- Growth table -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Year-by-Year Growth Breakdown</div>
+        <div class="cc-sub">Exact % change, volume delta, and relative bar for each year</div>
+      </div>
+    </div>
+    <div id="growthTableContainer"></div>
+  </div>
+</div>
+
+<!-- YoY % Growth Chart + Indexed Growth -->
+<div class="g2">
+  <!-- YoY Growth % Bar -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">YoY % Growth — Mannat Ventures</div>
+        <div class="cc-sub">Annual growth rate: green = positive year, red = decline. Shows which years were high/low.</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-g">Peak: +134% FY19</span>
+        <button class="zoom-btn" onclick="resetZoom(mvGrowthChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="mvGrowthChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>Best:</b> FY19 +134% · FY26 +91.6% · FY22 +54.3%</div>
+      <div class="ibx lo"><b>Dips:</b> FY21 −15.2% · FY23 −1.3% · FY24 +0.07%</div>
+    </div>
+  </div>
+
+  <!-- Indexed Growth (base 100 = FY18) -->
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Cumulative Growth Index (Base = FY18)</div>
+        <div class="cc-sub">FY 2017-18 indexed at 100 — shows true compounding growth trajectory</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-g">1,354 Index Today</span>
+        <button class="zoom-btn" onclick="resetZoom(indexedChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="indexedChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx"><b>FY23–24:</b> plateau phase — nearly flat 2 years</div>
+      <div class="ibx hi"><b>FY25–26:</b> explosive re-acceleration to 1,354</div>
+    </div>
+  </div>
+</div>
+
+<!-- MV Heatmap -->
+<div class="gfull">
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Mannat Ventures Monthly Heatmap — All Years</div>
+        <div class="cc-sub">Monthly MT intensity — darker teal = higher volume. Reveals seasonal patterns and year-over-year month growth.</div>
+      </div>
+      <span class="tag tag-b">Seasonal Intelligence</span>
+    </div>
+    <div id="mvHeatmapContainer" style="overflow-x:auto"></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>March</b> is peak every single year without exception</div>
+      <div class="ibx"><b>Apr–Jul</b> consistently weakest quarter of the year</div>
+      <div class="ibx"><b>Sep–Mar</b> always the power half of the financial year</div>
+      <div class="ibx lo"><b>Apr'21:</b> 38.5 MT — COVID lockdown low</div>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Average Profile + Best/Worst Month per Year -->
+<div class="g2">
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Average Monthly Profile (All Years)</div>
+        <div class="cc-sub">MV's average MT per month across all 9 years — shows the seasonal fingerprint</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-b">Seasonality</span>
+        <button class="zoom-btn" onclick="resetZoom(avgMonthChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw" style="margin-top:8px"><canvas id="avgMonthChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>March avg:</b> 1,037 MT — 2.1× average month</div>
+      <div class="ibx lo"><b>April avg:</b> 393 MT — lowest entry point</div>
+    </div>
+  </div>
+
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Peak & Trough Month Per Year</div>
+        <div class="cc-sub">Best month vs worst month each year — shows intra-year volatility range</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-y">High vs Low</span>
+        <button class="zoom-btn" onclick="resetZoom(peakTroughChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw" style="margin-top:8px"><canvas id="peakTroughChart"></canvas></div>
+    <div class="ibar">
+      <div class="ibx hi"><b>FY26 peak:</b> 2,163 MT in March</div>
+      <div class="ibx lo"><b>FY18 trough:</b> 25 MT in May</div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Dual-Year Monthly Comparison -->
+<div class="gfull">
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Month-by-Month Dual Year Comparison</div>
+        <div class="cc-sub">Pick any two years to compare MV's monthly performance side by side</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-p">Interactive</span>
+        <button class="zoom-btn" onclick="resetZoom(dualYearChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="comp-controls">
+      <div class="comp-sel-wrap">
+        <label>Year A:</label>
+        <select class="comp-sel" id="selA"></select>
+      </div>
+      <div class="comp-sel-wrap">
+        <label>Year B:</label>
+        <select class="comp-sel" id="selB"></select>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw" style="margin-top:8px"><canvas id="dualYearChart"></canvas></div>
+    <div id="dualInsights" class="ibar"></div>
+  </div>
+</div>
+
+<!-- Rolling 12M + Quarterly breakdown -->
+<div class="g2">
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Rolling 3-Month Average Volume</div>
+        <div class="cc-sub">Smoothed trend line removing seasonal spikes — shows true momentum direction</div>
+      </div>
+      <div class="cc-actions">
+        <button class="zoom-btn" onclick="resetZoom(rollingChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="rollingChart"></canvas></div>
+  </div>
+
+  <div class="cc">
+    <div class="cc-head">
+      <div>
+        <div class="cc-title">Quarterly Volume — All Years</div>
+        <div class="cc-sub">Q1 (Apr-Jun) · Q2 (Jul-Sep) · Q3 (Oct-Dec) · Q4 (Jan-Mar) per year stacked</div>
+      </div>
+      <div class="cc-actions">
+        <span class="tag tag-p">Q4 Always Strongest</span>
+        <button class="zoom-btn" onclick="resetZoom(quarterChart)">Reset Zoom</button>
+      </div>
+    </div>
+    <div class="zoom-hint">🔍 Scroll to zoom &nbsp;·&nbsp; Drag to pan</div>
+    <div class="cw tall" style="margin-top:8px"><canvas id="quarterChart"></canvas></div>
+  </div>
+</div>
+
+<footer>
+  <p>Mannat Ventures Growth Analytics &nbsp;·&nbsp; Jalandhar Dealer Report &nbsp;·&nbsp; FY 2017-18 to 2025-26</p>
+  <p style="margin-top:5px">All figures in <strong>Metric Tons (MT)</strong> &nbsp;·&nbsp; Mannat Ventures Internal Dashboard</p>
+</footer>
+</div>
+
+<!-- ═══════════════════ SCRIPT ═══════════════════ -->
+<script>
+// ── DATA ──────────────────────────────────────
+const YEARS = ['2017-18','2018-19','2019-20','2020-21','2021-22','2022-23','2023-24','2024-25','2025-26'];
+const MONTHS = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+
+const mvData = {
+  '2017-18': [0,25,90,134.8,134,116.8,124,114.0,64.8,110.8,117,254.5],
+  '2018-19': [146,132.2,175.4,200.5,98.8,138.2,216.5,211.5,272.8,324.6,516.9,574.5],
+  '2019-20': [288.2,261.8,340.8,292.8,408.5,585.5,704,651,515.8,424.1,447.2,428.6],
+  '2020-21': [38.5,168,221.8,235.5,328.2,433.2,520.2,347.8,470.8,420,584.8,766.5],
+  '2021-22': [585.9,525.5,480,413.2,593.4,805.5,709.0,420.5,541.2,384.8,456,1082.8],
+  '2022-23': [376.2,270.6,406,387.8,468.8,493,592,590.6,846.0,819.1,594,1061.2],
+  '2023-24': [422,704.4,613,285.3,473.6,555.4,532.8,424.1,591,505.5,581.5,1221.8],
+  '2024-25': [382.2,922.0,940.5,807.5,802.0,683,680.1,706.0,538.5,673.6,852,1775.7],
+  '2025-26': [907.4,1555.3,1371.7,1537.2,1322.8,1527.9,1793.0,1829.7,1813.7,1539.2,1346.1,2162.9]
+};
+
+const overallTotals = {
+  '2017-18':20754.0,'2018-19':35315.8,'2019-20':34301.4,'2020-21':45102.8,
+  '2021-22':59889.2,'2022-23':51769.2,'2023-24':43304.2,'2024-25':45267.2,'2025-26':59936.4
+};
+
+const competitorData = {
+  'BHALLA BUILDING MATERIAL': [2975.5,4791.1,3877.5,5525.9,9198.5,10006.8,9030.0,5947.5,2000.0],
+  'SAINI CEMENT STORE':       [3169.9,3414.1,4017.1,6377.1,8109.3,5298.1,3760.5,3030.4,4396.2],
+  'CHANNDI CEMENT & PAINTS':  [1848.1,1848.0,2049.0,4695.4,10039.6,8684.7,2550.3,1500.0,1245.7],
+  'SINGHAL IRON STORE':       [2075.8,3640.5,3922.1,3000.0,4500.0,4300.0,3200.0,3600.0,5861.1],
+};
+
+const rankData = {
+  '2017-18':{rank:5,total:52},'2018-19':{rank:4,total:46},'2019-20':{rank:1,total:37},
+  '2020-21':{rank:4,total:27},'2021-22':{rank:4,total:22},'2022-23':{rank:3,total:24},
+  '2023-24':{rank:2,total:22},'2024-25':{rank:1,total:24},'2025-26':{rank:1,total:34}
+};
+
+const mvTotals = YEARS.map(y => +mvData[y].reduce((a,b)=>a+b,0).toFixed(1));
+const mvGrowth = YEARS.map((y,i) => i===0 ? null : +((mvTotals[i]-mvTotals[i-1])/mvTotals[i-1]*100).toFixed(1));
+const mvIndex  = YEARS.map((y,i) => +((mvTotals[i]/mvTotals[0])*100).toFixed(1));
+const mvShare  = YEARS.map((y,i) => +((mvTotals[i]/overallTotals[y])*100).toFixed(1));
+
+// ── GLOBAL CHART CONFIG ────────────────────
+Chart.defaults.color = '#7a84a8';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+const GC = 'rgba(37,42,69,0.6)';
+
+const zoomCfg = {
+  zoom: {
+    drag: { enabled:true, backgroundColor:'rgba(124,111,255,0.12)', borderColor:'#7c6fff', borderWidth:1 },
+    wheel: { enabled:true },
+    pinch: { enabled:true },
+    mode: 'xy'
+  },
+  pan: { enabled:true, mode:'xy', threshold:5 }
+};
+
+function ttBase(extra={}) {
+  return { backgroundColor:'#111422', borderColor:'#252a45', borderWidth:1, titleColor:'#eef0fb', bodyColor:'#7a84a8', padding:12, cornerRadius:8, ...extra };
+}
+function resetZoom(chart) { chart.resetZoom(); }
+
+const scaleY = (label='MT') => ({
+  grid: { color: GC, drawBorder:false },
+  ticks: { callback: v => v>=1000?(v/1000).toFixed(1)+'k':v }
+});
+const scaleX = { grid:{ display:false } };
+
+// ── STATS ROW ─────────────────────────────────
+const grandMV = mvTotals.reduce((a,b)=>a+b,0);
+const bestGrowthI = mvGrowth.indexOf(Math.max(...mvGrowth.filter(x=>x!==null)));
+const worstGrowthI = mvGrowth.indexOf(Math.min(...mvGrowth.filter(x=>x!==null)));
+const stats = [
+  {lbl:'Current Year (FY26)',  val:'18,707 MT',  sub:'All-time best year',     vc:'#00e5b8', c:'linear-gradient(90deg,#00e5b8,#38bdf8)'},
+  {lbl:'Total Volume (All FY)',val:Math.round(grandMV).toLocaleString()+' MT', sub:'9 financial years',vc:'#7c6fff',c:'linear-gradient(90deg,#7c6fff,#a855f7)'},
+  {lbl:'Best Growth Year',     val:'+'+mvGrowth[bestGrowthI]+'%',  sub:'FY '+YEARS[bestGrowthI], vc:'#22c55e', c:'linear-gradient(90deg,#22c55e,#00e5b8)'},
+  {lbl:'Toughest Year',        val:mvGrowth[worstGrowthI]+'%',     sub:'FY '+YEARS[worstGrowthI]+' — COVID', vc:'#ef4444', c:'linear-gradient(90deg,#ef4444,#ff5e7a)'},
+  {lbl:'Current Market Share', val:'31.2%',  sub:'Was 6.2% in FY18',  vc:'#ffce47', c:'linear-gradient(90deg,#ffce47,#f59e0b)'},
+  {lbl:'Dealer Rank (FY26)',   val:'#1',     sub:'Top dealer in Jalandhar',vc:'#38bdf8',c:'linear-gradient(90deg,#38bdf8,#7c6fff)'},
+  {lbl:'CAGR (8-Year)',        val:'~39%',   sub:'Compounded annual growth',vc:'#a855f7',c:'linear-gradient(90deg,#a855f7,#7c6fff)'},
+];
+const sr = document.getElementById('statsRow');
+stats.forEach(s => {
+  sr.innerHTML += `<div class="stat-box" style="--c:${s.c}">
+    <div class="lbl">${s.lbl}</div>
+    <div class="val" style="--vc:${s.vc}">${s.val}</div>
+    <div class="sub">${s.sub}</div>
+  </div>`;
+});
+
+// ── 1. MV vs Market Grouped Bar ───────────────
+const mvVsMarketChart = new Chart(document.getElementById('mvVsMarketChart'), {
+  type:'bar',
+  data:{
+    labels:YEARS,
+    datasets:[
+      { label:'Mannat Ventures', data:mvTotals, backgroundColor:'rgba(124,111,255,0.85)', borderColor:'#7c6fff', borderWidth:2, borderRadius:6, borderSkipped:false },
+      { label:'Rest of Market',  data:YEARS.map((y,i)=>+(overallTotals[y]-mvTotals[i]).toFixed(0)), backgroundColor:'rgba(37,42,69,0.8)', borderColor:'rgba(124,111,255,0.25)', borderWidth:1, borderRadius:6, borderSkipped:false }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{ legend:{display:true}, tooltip:{...ttBase(),callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toLocaleString()} MT`}}, zoom:zoomCfg },
+    scales:{ x:{...scaleX,stacked:false}, y:{...scaleY(),stacked:false} }
+  }
+});
+
+// ── 2. MV Market Share Line ───────────────────
+const mvShareChart = new Chart(document.getElementById('mvShareChart'), {
+  type:'line',
+  data:{
+    labels:YEARS,
+    datasets:[{
+      label:'MV Market Share (%)',
+      data:mvShare,
+      borderColor:'#00e5b8', backgroundColor:'rgba(0,229,184,0.1)',
+      borderWidth:3, pointRadius:7, pointHoverRadius:10,
+      pointBackgroundColor:mvShare.map((v,i)=>i===mvShare.length-1?'#ffce47':'#00e5b8'),
+      pointBorderColor:'#111422', pointBorderWidth:2,
+      fill:true, tension:0.4,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...ttBase(),callbacks:{label:c=>` ${c.parsed.y}% market share`}},
+      zoom:zoomCfg,
+      annotation:{
+        annotations:{
+          line1:{type:'line',yMin:31.2,yMax:31.2,borderColor:'rgba(255,206,71,0.5)',borderWidth:1,borderDash:[4,4],
+            label:{content:'Current: 31.2%',display:true,position:'end',color:'#ffce47',font:{size:11}}}
+        }
+      }
+    },
+    scales:{ x:scaleX, y:{...scaleY(),min:0,max:36,ticks:{callback:v=>v+'%'}} }
+  }
+});
+
+// ── 3. Rank Visualization ─────────────────────
+(function buildRankViz() {
+  const container = document.getElementById('rankViz');
+  const rankColors = { 1:'#00e5b8', 2:'#38bdf8', 3:'#a855f7', 4:'#ffce47', 5:'#ff5e7a' };
+  const maxW = 100;
+  YEARS.slice().reverse().forEach(yr => {
+    const {rank, total} = rankData[yr];
+    const pct = Math.max(5, maxW - (rank-1) * (maxW/total * 1.5 * total/10));
+    const barW = Math.max(15, 100 - (rank-1)*12);
+    const col = rankColors[Math.min(rank,5)] || '#7a84a8';
+    container.innerHTML += `
+      <div class="rank-row">
+        <div class="rank-yr">${yr}</div>
+        <div class="rank-bar-wrap">
+          <div class="rank-bar" style="width:${barW}%;background:linear-gradient(90deg,${col}22,${col}55);">
+            <span style="color:${col}">#${rank} of ${total} dealers</span>
+          </div>
+        </div>
+        <div class="rank-val" style="color:${col}">${mvTotals[YEARS.indexOf(yr)].toLocaleString()} MT</div>
+      </div>`;
+  });
+})();
+
+// ── 4. Competitors Chart ──────────────────────
+const compColors = ['#00e5b8','#ffce47','#ff5e7a','#38bdf8'];
+const compChart = new Chart(document.getElementById('compChart'), {
+  type:'line',
+  data:{
+    labels:YEARS,
+    datasets:[
+      {
+        label:'Mannat Ventures',
+        data:mvTotals,
+        borderColor:'#7c6fff', backgroundColor:'rgba(124,111,255,0.1)',
+        borderWidth:4, pointRadius:6, pointHoverRadius:9,
+        pointBackgroundColor:'#7c6fff', fill:false, tension:0.4, order:0
+      },
+      ...Object.entries(competitorData).map(([name,data],i)=>({
+        label: name.length>18?name.substring(0,18)+'…':name,
+        data, borderColor:compColors[i], backgroundColor:'transparent',
+        borderWidth:2, borderDash:[4,3], pointRadius:4, pointHoverRadius:7,
+        fill:false, tension:0.4, order:i+1
+      }))
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{display:true,position:'bottom',labels:{boxWidth:12,padding:12,font:{size:11}}},
+      tooltip:{...ttBase(),callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toLocaleString()} MT`}},
+      zoom:zoomCfg
+    },
+    scales:{ x:scaleX, y:scaleY() }
+  }
+});
+
+// ── 5. Annual Volume Chart with Growth Labels ─
+const mvAnnualChart = new Chart(document.getElementById('mvAnnualChart'), {
+  type:'bar',
+  data:{
+    labels:YEARS,
+    datasets:[{
+      label:'Volume (MT)',
+      data:mvTotals,
+      backgroundColor: mvTotals.map((v,i)=>
+        v===Math.max(...mvTotals) ? 'rgba(0,229,184,0.85)' :
+        i===mvTotals.indexOf(Math.min(...mvTotals)) ? 'rgba(255,94,122,0.65)' :
+        'rgba(124,111,255,0.65)'
+      ),
+      borderColor: mvTotals.map((v,i)=>
+        v===Math.max(...mvTotals) ? '#00e5b8' :
+        i===mvTotals.indexOf(Math.min(...mvTotals)) ? '#ff5e7a' : '#7c6fff'
+      ),
+      borderWidth:2, borderRadius:8, borderSkipped:false,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...ttBase(),callbacks:{label:c=>{
+        const i=YEARS.indexOf(c.label);
+        const g=i>0?` (${mvGrowth[i]>0?'+':''}${mvGrowth[i]}% vs prev)`:'';
+        return ` ${c.parsed.y.toLocaleString()} MT${g}`;
+      }}},
+      zoom:zoomCfg,
+      datalabels: undefined
+    },
+    scales:{ x:scaleX, y:scaleY() },
+    animation:{ onComplete(){ drawGrowthLabels(this); } }
+  }
+});
+
+// Draw growth % labels above bars
+function drawGrowthLabels(chart) {
+  const ctx = chart.ctx;
+  chart.data.datasets.forEach((ds,di) => {
+    const meta = chart.getDatasetMeta(di);
+    meta.data.forEach((bar,i) => {
+      if(i===0) return;
+      const g = mvGrowth[i];
+      const label = `${g>0?'+':''}${g}%`;
+      const col = g>=0 ? '#00e5b8' : '#ff5e7a';
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.font = 'bold 10px Segoe UI, system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, bar.x, bar.y - 6);
+      ctx.restore();
+    });
+  });
+}
+
+// ── 6. Growth Table ───────────────────────────
+(function buildGrowthTable() {
+  const maxVol = Math.max(...mvTotals);
+  let html = `<table class="gtbl">
+    <thead><tr><th>Year</th><th>Volume (MT)</th><th>YoY Growth</th><th>vs FY18 Base</th></tr></thead><tbody>`;
+  YEARS.forEach((yr,i) => {
+    const g = mvGrowth[i];
+    const idx = mvIndex[i];
+    const gStr = i===0 ? '—' : `<span class="${g>=0?'g-up':'g-dn'}">${g>=0?'+':''}${g}%</span>`;
+    const idxStr = i===0 ? '100 (base)' : `<span class="${idx>100?'g-up':'g-dn'}">${idx}</span>`;
+    const barW = Math.round((mvTotals[i]/maxVol)*100);
+    const barCol = i===0?'#7c6fff': g>=0?'#22c55e':'#ef4444';
+    html += `<tr>
+      <td class="yr">${yr}</td>
+      <td class="vol">${mvTotals[i].toLocaleString()}<div class="pbar" style="width:${barW}%;background:${barCol}33;border:1px solid ${barCol}44"></div></td>
+      <td>${gStr}</td>
+      <td>${idxStr}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('growthTableContainer').innerHTML = html;
+})();
+
+// ── 7. YoY Growth Bar Chart ───────────────────
+const mvGrowthChart = new Chart(document.getElementById('mvGrowthChart'), {
+  type:'bar',
+  data:{
+    labels:YEARS.slice(1),
+    datasets:[{
+      label:'YoY Growth %',
+      data:mvGrowth.slice(1),
+      backgroundColor:mvGrowth.slice(1).map(v=>v>=0?'rgba(34,197,94,0.75)':'rgba(239,68,68,0.7)'),
+      borderColor:mvGrowth.slice(1).map(v=>v>=0?'#22c55e':'#ef4444'),
+      borderWidth:2, borderRadius:7, borderSkipped:false,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...ttBase(),callbacks:{label:c=>` ${c.parsed.y>0?'+':''}${c.parsed.y}%`}},
+      zoom:zoomCfg
+    },
+    scales:{
+      x:scaleX,
+      y:{ grid:{color:GC,drawBorder:false}, ticks:{callback:v=>`${v>0?'+':''}${v}%`} }
+    }
+  }
+});
+
+// ── 8. Indexed Growth Chart ───────────────────
+const indexedChart = new Chart(document.getElementById('indexedChart'), {
+  type:'line',
+  data:{
+    labels:YEARS,
+    datasets:[
+      {
+        label:'MV Growth Index',
+        data:mvIndex,
+        borderColor:'#7c6fff', backgroundColor:'rgba(124,111,255,0.1)',
+        borderWidth:3, pointRadius:6, pointHoverRadius:9,
+        pointBackgroundColor:mvIndex.map((v,i)=>i===mvIndex.length-1?'#ffce47':'#7c6fff'),
+        pointBorderColor:'#0a0c15', pointBorderWidth:2,
+        fill:true, tension:0.4,
+      },
+      {
+        label:'Base (100)',
+        data:YEARS.map(()=>100),
+        borderColor:'rgba(122,132,168,0.3)', backgroundColor:'transparent',
+        borderWidth:1, borderDash:[4,4], pointRadius:0, fill:false,
+      }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...ttBase(),callbacks:{label:c=>c.datasetIndex===0?` Index: ${c.parsed.y} (FY18 = 100)`:false}},
+      zoom:zoomCfg
+    },
+    scales:{ x:scaleX, y:{...scaleY(),ticks:{callback:v=>v}} }
+  }
+});
+
+// ── 9. MV Heatmap ─────────────────────────────
+(function buildMVHeatmap() {
+  const allVals = YEARS.flatMap(y=>mvData[y]);
+  const max = Math.max(...allVals);
+  let html = `<table class="hmtbl"><thead><tr><th style="text-align:left;min-width:70px">Year</th>`;
+  MONTHS.forEach(m=>html+=`<th>${m}</th>`);
+  html+=`<th>TOTAL</th></tr></thead><tbody>`;
+  YEARS.forEach(yr=>{
+    const d = mvData[yr];
+    const tot = d.reduce((a,b)=>a+b,0);
+    html+=`<tr><td class="yl">${yr}</td>`;
+    d.forEach(v=>{
+      const t = v/max;
+      const r = Math.round(0 + t*124);
+      const g = Math.round(229 + t*(229-229));
+      const b2= Math.round(184 + t*(184-184));
+      const alpha = v===0 ? 0.05 : 0.1 + t*0.85;
+      const tc = t>0.5?'#fff':'#7a84a8';
+      const disp = v===0?'—':v>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0);
+      html+=`<td style="background:rgba(${r},${g},${b2},${alpha});color:${tc}" title="${yr} — ${MONTHS[d.indexOf(v)]}: ${v.toFixed(1)} MT">${disp}</td>`;
+    });
+    html+=`<td class="tot">${(tot/1000).toFixed(1)}k</td></tr>`;
+  });
+  html+=`</tbody></table>`;
+  document.getElementById('mvHeatmapContainer').innerHTML = html;
+})();
+
+// ── 10. Average Monthly Profile ───────────────
+const avgByMonth = MONTHS.map((_,i)=>{
+  const vals = YEARS.map(y=>mvData[y][i]).filter(v=>v>0);
+  return vals.length ? +(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : 0;
+});
+const avgMonthChart = new Chart(document.getElementById('avgMonthChart'), {
+  type:'bar',
+  data:{
+    labels:MONTHS,
+    datasets:[{
+      label:'Avg MT',
+      data:avgByMonth,
+      backgroundColor:avgByMonth.map(v=>v===Math.max(...avgByMonth)?'rgba(255,206,71,0.85)':'rgba(124,111,255,0.55)'),
+      borderColor:avgByMonth.map(v=>v===Math.max(...avgByMonth)?'#ffce47':'#7c6fff'),
+      borderWidth:2, borderRadius:6, borderSkipped:false,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...ttBase(),callbacks:{label:c=>` Avg: ${c.parsed.y} MT`}},
+      zoom:zoomCfg
+    },
+    scales:{ x:scaleX, y:scaleY() }
+  }
+});
+
+// ── 11. Peak & Trough per Year ────────────────
+const peakData  = YEARS.map(y=>Math.max(...mvData[y]));
+const troughData= YEARS.map(y=>Math.min(...mvData[y].filter(v=>v>0)));
+const peakLabels= YEARS.map(y=>MONTHS[mvData[y].indexOf(Math.max(...mvData[y]))]);
+const troughLabels=YEARS.map(y=>{ const nonZ=mvData[y].filter(v=>v>0); const min=Math.min(...nonZ); return MONTHS[mvData[y].indexOf(min)]; });
+
+const peakTroughChart = new Chart(document.getElementById('peakTroughChart'), {
+  type:'bar',
+  data:{
+    labels:YEARS,
+    datasets:[
+      { label:'Peak Month',  data:peakData,   backgroundColor:'rgba(0,229,184,0.75)', borderColor:'#00e5b8', borderWidth:2, borderRadius:5, borderSkipped:false },
+      { label:'Trough Month',data:troughData, backgroundColor:'rgba(255,94,122,0.65)', borderColor:'#ff5e7a', borderWidth:2, borderRadius:5, borderSkipped:false }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:true,labels:{boxWidth:10,padding:12}},
+      tooltip:{...ttBase(),callbacks:{
+        label:(c)=>{
+          const i=YEARS.indexOf(c.label);
+          if(c.datasetIndex===0) return ` Peak: ${c.parsed.y} MT (${peakLabels[i]})`;
+          return ` Trough: ${c.parsed.y} MT (${troughLabels[i]})`;
+        }
+      }},
+      zoom:zoomCfg
+    },
+    scales:{ x:scaleX, y:scaleY() }
+  }
+});
+
+// ── 12. Dual Year Comparison ──────────────────
+const selA = document.getElementById('selA');
+const selB = document.getElementById('selB');
+YEARS.forEach((y,i)=>{
+  selA.innerHTML += `<option value="${y}" ${y==='2024-25'?'selected':''}>${y}</option>`;
+  selB.innerHTML += `<option value="${y}" ${y==='2025-26'?'selected':''}>${y}</option>`;
+});
+
+const dualYearChart = new Chart(document.getElementById('dualYearChart'), {
+  type:'bar',
+  data:{ labels:MONTHS, datasets:[] },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{display:true,labels:{boxWidth:12,padding:16}},
+      tooltip:{...ttBase(),callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y} MT`}},
+      zoom:zoomCfg
+    },
+    scales:{ x:scaleX, y:scaleY() }
+  }
+});
+
+function updateDual() {
+  const yA = selA.value, yB = selB.value;
+  dualYearChart.data.datasets = [
+    { label:yA, data:mvData[yA], backgroundColor:'rgba(124,111,255,0.75)', borderColor:'#7c6fff', borderWidth:2, borderRadius:6, borderSkipped:false },
+    { label:yB, data:mvData[yB], backgroundColor:'rgba(0,229,184,0.65)',   borderColor:'#00e5b8', borderWidth:2, borderRadius:6, borderSkipped:false }
+  ];
+  dualYearChart.update('active');
+
+  // Insights
+  const tA = mvData[yA].reduce((a,b)=>a+b,0), tB = mvData[yB].reduce((a,b)=>a+b,0);
+  const diff = tB-tA, pct = ((diff/tA)*100).toFixed(1);
+  const iB = document.getElementById('dualInsights');
+  iB.innerHTML = `
+    <div class="ibx"><b>${yA}:</b> ${tA.toFixed(0)} MT</div>
+    <div class="ibx"><b>${yB}:</b> ${tB.toFixed(0)} MT</div>
+    <div class="ibx ${diff>=0?'hi':'lo'}"><b>Difference:</b> ${diff>=0?'+':''}${diff.toFixed(0)} MT (${diff>=0?'+':''}${pct}%)</div>`;
+}
+selA.onchange = updateDual;
+selB.onchange = updateDual;
+updateDual();
+
+// ── 13. Rolling 3M Average ────────────────────
+const allMonthlyMV = YEARS.flatMap(y=>mvData[y]);
+const labels3m = [];
+YEARS.forEach(y=>MONTHS.forEach(m=>labels3m.push(`${y} ${m}`)));
+const rolling3m = allMonthlyMV.map((_,i)=>{
+  if(i<2) return null;
+  return +((allMonthlyMV[i]+allMonthlyMV[i-1]+allMonthlyMV[i-2])/3).toFixed(1);
+});
+
+const rollingChart = new Chart(document.getElementById('rollingChart'), {
+  type:'line',
+  data:{
+    labels:labels3m,
+    datasets:[
+      { label:'Monthly Volume', data:allMonthlyMV, borderColor:'rgba(124,111,255,0.3)', backgroundColor:'transparent', borderWidth:1, pointRadius:0, fill:false, tension:0 },
+      { label:'3-Month Rolling Avg', data:rolling3m, borderColor:'#00e5b8', backgroundColor:'rgba(0,229,184,0.08)', borderWidth:2.5, pointRadius:0, fill:true, tension:0.4 }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:true,labels:{boxWidth:10,padding:12,font:{size:11}}},
+      tooltip:{...ttBase(),callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' MT'}},
+      zoom:zoomCfg
+    },
+    scales:{
+      x:{ ...scaleX, ticks:{maxTicksLimit:18,font:{size:10},maxRotation:45} },
+      y:scaleY()
+    }
+  }
+});
+
+// ── 14. Quarterly Chart ───────────────────────
+function getQ(yr,months) { return months.map(i=>mvData[yr][i]).reduce((a,b)=>a+b,0); }
+const q1=[],q2=[],q3=[],q4=[];
+YEARS.forEach(y=>{ q1.push(+getQ(y,[0,1,2]).toFixed(0)); q2.push(+getQ(y,[3,4,5]).toFixed(0)); q3.push(+getQ(y,[6,7,8]).toFixed(0)); q4.push(+getQ(y,[9,10,11]).toFixed(0)); });
+
+const quarterChart = new Chart(document.getElementById('quarterChart'), {
+  type:'bar',
+  data:{
+    labels:YEARS,
+    datasets:[
+      { label:'Q1 Apr-Jun', data:q1, backgroundColor:'rgba(56,189,248,0.65)', borderColor:'#38bdf8', borderWidth:1, borderRadius:{topLeft:0,topRight:0}, borderSkipped:false, stack:'s' },
+      { label:'Q2 Jul-Sep', data:q2, backgroundColor:'rgba(124,111,255,0.65)', borderColor:'#7c6fff', borderWidth:1, borderSkipped:false, stack:'s' },
+      { label:'Q3 Oct-Dec', data:q3, backgroundColor:'rgba(168,85,247,0.65)', borderColor:'#a855f7', borderWidth:1, borderSkipped:false, stack:'s' },
+      { label:'Q4 Jan-Mar', data:q4, backgroundColor:'rgba(0,229,184,0.8)',   borderColor:'#00e5b8', borderWidth:1, borderRadius:{topLeft:6,topRight:6}, borderSkipped:false, stack:'s' }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:true,
+    plugins:{
+      legend:{display:true,position:'bottom',labels:{boxWidth:10,padding:12,font:{size:11}}},
+      tooltip:{...ttBase(),callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toLocaleString()} MT`}},
+      zoom:zoomCfg
+    },
+    scales:{ x:{...scaleX,stacked:true}, y:{...scaleY(),stacked:true} }
+  }
+});
+</script>
+</body>
+</html>

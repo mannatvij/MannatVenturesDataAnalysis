@@ -1,0 +1,953 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mannat Ventures — Cement Sales Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #161929;
+    --surface2: #1e2235;
+    --border: #2a2f4a;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #ffd166;
+    --text: #e8eaf6;
+    --text-muted: #8892b0;
+    --glow: rgba(108, 99, 255, 0.15);
+    --glow2: rgba(0, 212, 170, 0.12);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Subtle animated background */
+  body::before {
+    content: '';
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(108,99,255,0.07) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(0,212,170,0.05) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+  .container { max-width: 1600px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand-logo {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -1px;
+    box-shadow: 0 0 24px rgba(108,99,255,0.4);
+  }
+  .brand-text h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.5px; }
+  .brand-text p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+  .badge {
+    background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(0,212,170,0.2));
+    border: 1px solid rgba(108,99,255,0.3);
+    border-radius: 8px; padding: 8px 16px; font-size: 0.8rem; color: var(--text-muted);
+  }
+  .badge strong { color: var(--accent2); }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px 22px;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--c, linear-gradient(90deg, var(--accent), var(--accent2)));
+  }
+  .kpi-icon { font-size: 1.6rem; margin-bottom: 10px; }
+  .kpi-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-value { font-size: 1.9rem; font-weight: 800; letter-spacing: -1px; }
+  .kpi-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+  .kpi-sub .pos { color: var(--accent2); font-weight: 600; }
+  .kpi-sub .neg { color: var(--accent3); font-weight: 600; }
+
+  /* Chart Grids */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .grid-full { margin-bottom: 20px; }
+  .grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+  @media (max-width: 1100px) {
+    .grid-2, .grid-3, .grid-3col { grid-template-columns: 1fr; }
+  }
+
+  /* Chart Card */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px;
+    position: relative; overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .chart-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.25); }
+  .chart-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+  .chart-title { font-size: 1rem; font-weight: 600; color: var(--text); }
+  .chart-subtitle { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+  .chart-badge {
+    font-size: 0.72rem; padding: 4px 10px; border-radius: 20px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-green { background: rgba(0,212,170,0.15); color: var(--accent2); border: 1px solid rgba(0,212,170,0.3); }
+  .badge-purple { background: rgba(108,99,255,0.15); color: var(--accent); border: 1px solid rgba(108,99,255,0.3); }
+  .badge-red { background: rgba(255,107,107,0.15); color: var(--accent3); border: 1px solid rgba(255,107,107,0.3); }
+  .badge-yellow { background: rgba(255,209,102,0.15); color: var(--accent4); border: 1px solid rgba(255,209,102,0.3); }
+
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 320px; }
+  .chart-wrap.tall canvas { max-height: 380px; }
+  .chart-wrap.short canvas { max-height: 260px; }
+
+  /* Insight pills */
+  .insights { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .insight {
+    font-size: 0.73rem; padding: 4px 10px; border-radius: 6px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted);
+  }
+  .insight strong { color: var(--text); }
+
+  /* Year selector */
+  .year-selector { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .year-btn {
+    padding: 5px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .year-btn:hover, .year-btn.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+
+  /* Heatmap */
+  .heatmap-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .heatmap-table th { padding: 6px 8px; text-align: center; color: var(--text-muted); font-weight: 500; }
+  .heatmap-table td {
+    padding: 5px 6px; text-align: center; border-radius: 4px;
+    cursor: default; transition: transform 0.15s;
+    font-size: 0.7rem; font-weight: 600;
+  }
+  .heatmap-table td:hover { transform: scale(1.1); z-index: 1; position: relative; }
+  .heatmap-table .year-label { text-align: left; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+  .heatmap-table .row-total { background: rgba(108,99,255,0.1); color: var(--accent); font-weight: 700; }
+
+  /* Dealer table */
+  .dealer-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .dealer-table th { padding: 8px 12px; text-align: left; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+  .dealer-table td { padding: 8px 12px; border-bottom: 1px solid rgba(42,47,74,0.5); }
+  .dealer-table tr:hover td { background: var(--surface2); }
+  .dealer-bar { height: 6px; border-radius: 3px; background: var(--accent); margin-top: 3px; transition: width 0.5s; }
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 0.65rem; font-weight: 700; }
+  .rank-1 { background: rgba(255,209,102,0.2); color: var(--accent4); border: 1px solid rgba(255,209,102,0.4); }
+  .rank-2 { background: rgba(192,192,192,0.2); color: #c0c0c0; border: 1px solid rgba(192,192,192,0.3); }
+  .rank-3 { background: rgba(205,127,50,0.2); color: #cd7f32; border: 1px solid rgba(205,127,50,0.3); }
+  .rank-n { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+
+  /* MV highlight */
+  .mv-row td { background: rgba(108,99,255,0.06) !important; }
+  .mv-name { color: var(--accent) !important; font-weight: 700 !important; }
+
+  /* Divider */
+  .section-divider { display: flex; align-items: center; gap: 12px; margin: 32px 0 24px; }
+  .section-divider span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); white-space: nowrap; }
+  .section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  footer { text-align: center; padding: 32px 0; color: var(--text-muted); font-size: 0.75rem; border-top: 1px solid var(--border); margin-top: 32px; }
+  footer strong { color: var(--accent); }
+
+  /* Growth indicator */
+  .growth-up { color: var(--accent2); }
+  .growth-down { color: var(--accent3); }
+  .neutral { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">MV</div>
+        <div class="brand-text">
+          <h1>Mannat Ventures</h1>
+          <p>Cement Sales Intelligence Dashboard — Jalandhar</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="badge">Financial Years <strong>2017–18 → 2025–26</strong> &nbsp;|&nbsp; All figures in <strong>Metric Tons (MT)</strong></div>
+        <a href="mv_growth.html" style="padding:8px 16px;background:linear-gradient(135deg,rgba(108,99,255,0.2),rgba(0,212,170,0.15));border:1px solid rgba(108,99,255,0.4);border-radius:8px;color:#6c63ff;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap">MV Growth Deep Dive →</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Section: Overall Market -->
+  <div class="section-divider"><span>Overall Market Performance</span></div>
+
+  <div class="grid-3">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Total Sales — All Dealers (Yearly)</div>
+          <div class="chart-subtitle">Combined market volume across all Jalandhar dealers</div>
+        </div>
+        <span class="chart-badge badge-green">2025-26 All-Time High</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="yearlyTotalChart"></canvas></div>
+      <div class="insights" id="yearlyInsights"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Year-over-Year Growth Rate</div>
+          <div class="chart-subtitle">Market growth % vs previous financial year</div>
+        </div>
+        <span class="chart-badge badge-purple">Total Market</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="growthChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-full">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Sales Heatmap — All Years</div>
+          <div class="chart-subtitle">Volume intensity by month across all financial years (darker = more MT)</div>
+        </div>
+        <span class="chart-badge badge-yellow">Seasonal Patterns</span>
+      </div>
+      <div id="heatmapContainer"></div>
+      <div class="insights">
+        <div class="insight"><strong>March Peak:</strong> Consistently highest month every year</div>
+        <div class="insight"><strong>April Dip:</strong> FY start always slowest quarter</div>
+        <div class="insight"><strong>Oct–Dec Rally:</strong> Strong mid-year acceleration</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card grid-full" style="margin-bottom:20px">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Monthly Breakdown by Year — Interactive</div>
+        <div class="chart-subtitle">Click a year to see month-by-month performance</div>
+      </div>
+    </div>
+    <div class="year-selector" id="yearSelector"></div>
+    <div class="chart-wrap"><canvas id="monthlyByYearChart"></canvas></div>
+  </div>
+
+  <!-- Section: Mannat Ventures Focus -->
+  <div class="section-divider"><span>Mannat Ventures — Deep Dive</span></div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Mannat Ventures Annual Volume</div>
+          <div class="chart-subtitle">Own-brand sales growth from inception to today</div>
+        </div>
+        <span class="chart-badge badge-purple">+1,354% Total Growth</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="mvAnnualChart"></canvas></div>
+      <div class="insights" id="mvInsights"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">MV Year-over-Year Growth</div>
+          <div class="chart-subtitle">Mannat Ventures annual growth % — own performance</div>
+        </div>
+        <span class="chart-badge badge-green">Peak: +134% in FY19</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="mvGrowthChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">MV Market Share Evolution</div>
+          <div class="chart-subtitle">Mannat Ventures' % share of total Jalandhar market</div>
+        </div>
+        <span class="chart-badge badge-green">6.2% → 31.2%</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="mvShareChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">MV vs Total Market — Stacked View</div>
+          <div class="chart-subtitle">Mannat Ventures volume vs rest of market</div>
+        </div>
+        <span class="chart-badge badge-purple">Dominance Growing</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="mvVsMarketChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card grid-full" style="margin-bottom:20px">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Mannat Ventures Monthly Performance — Year by Year</div>
+        <div class="chart-subtitle">Select a year to deep-dive into MV's monthly sales pattern</div>
+      </div>
+    </div>
+    <div class="year-selector" id="mvYearSelector"></div>
+    <div class="chart-wrap"><canvas id="mvMonthlyChart"></canvas></div>
+  </div>
+
+  <!-- Section: Dealer Intelligence -->
+  <div class="section-divider"><span>Dealer Intelligence</span></div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Top 10 Dealers — All-Time Volume</div>
+          <div class="chart-subtitle">Cumulative MT across all financial years</div>
+        </div>
+        <span class="chart-badge badge-yellow">FY 2017–2026</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="topDealersChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Dealer Leaderboard</div>
+          <div class="chart-subtitle">All-time rankings with volume and share</div>
+        </div>
+      </div>
+      <div id="dealerTableContainer"></div>
+    </div>
+  </div>
+
+  <div class="chart-card grid-full" style="margin-bottom:20px">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Top 5 Dealers — Year-by-Year Comparison</div>
+        <div class="chart-subtitle">How the top dealers performed across each financial year</div>
+      </div>
+      <span class="chart-badge badge-purple">Competitive Landscape</span>
+    </div>
+    <div class="chart-wrap tall"><canvas id="dealerTrendChart"></canvas></div>
+  </div>
+
+  <footer>
+    <p>Mannat Ventures Cement Sales Analytics &nbsp;|&nbsp; Jalandhar Dealer-Wise Monthly Report &nbsp;|&nbsp; FY 2017-18 to 2025-26</p>
+    <p style="margin-top:6px">Built by <strong>Mannat Ventures Analytics</strong> &nbsp;·&nbsp; All figures in Metric Tons</p>
+  </footer>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const MONTHS = ['APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN','FEB','MAR'];
+const MONTHS_FULL = ['APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER','JANUARY','FEBRUARY','MARCH'];
+const YEARS = ['2017-18','2018-19','2019-20','2020-21','2021-22','2022-23','2023-24','2024-25','2025-26'];
+const YEAR_KEYS = ['2017-2018','2018-2019','2019-2020','2020-2021','2021-2022','2022-2023','2023-2024','2024-2025','2025-2026'];
+
+const overallMonthly = {
+  '2017-18': [0,170.9,417.7,871.5,1100.9,2107.3,2101.0,2689.5,2578.3,2619.6,2598.3,3498.8],
+  '2018-19': [2884.8,3453.2,2607.1,2286.2,2834.4,2629.4,3128.0,2927.8,2951.2,2522.3,2708.1,4383.4],
+  '2019-20': [2422.3,2042.5,2637.7,2508.7,2769.2,3310.5,3868.1,3618.2,3110.6,2762.3,2887.5,2363.9],
+  '2020-21': [345.0,2360.7,2761.1,3452.5,3656.8,4823.4,5108.6,3783.0,3604.5,4198.2,4653.2,6355.9],
+  '2021-22': [4336.6,4727.1,4853.2,4208.6,5021.7,5264.0,5747.8,4389.7,5849.0,3913.2,4479.2,7098.9],
+  '2022-23': [3532.1,4006.9,4192.0,3635.2,4350.6,4248.4,4291.8,4453.5,4819.9,4191.4,4149.3,5898.3],
+  '2023-24': [3342.1,4369.6,4249.2,2733.5,3232.3,3378.2,2923.0,2950.7,3557.2,3282.8,3442.0,5843.8],
+  '2024-25': [2684.6,4193.1,3923.7,3448.7,3819.4,3746.6,3864.7,3460.3,3310.2,3541.1,3535.3,5739.5],
+  '2025-26': [2942.0,4206.0,4251.8,4262.3,3791.7,4860.5,5526.6,5797.9,6311.4,5274.2,5554.8,7157.2]
+};
+
+const mvMonthly = {
+  '2017-18': [0,25,90,134.8,134,116.8,124,114.0,64.8,110.8,117,254.5],
+  '2018-19': [146,132.2,175.4,200.5,98.8,138.2,216.5,211.5,272.8,324.6,516.9,574.5],
+  '2019-20': [288.2,261.8,340.8,292.8,408.5,585.5,704,651,515.8,424.1,447.2,428.6],
+  '2020-21': [38.5,168,221.8,235.5,328.2,433.2,520.2,347.8,470.8,420,584.8,766.5],
+  '2021-22': [585.9,525.5,480,413.2,593.4,805.5,709.0,420.5,541.2,384.8,456,1082.8],
+  '2022-23': [376.2,270.6,406,387.8,468.8,493,592,590.6,846.0,819.1,594,1061.2],
+  '2023-24': [422,704.4,613,285.3,473.6,555.4,532.8,424.1,591,505.5,581.5,1221.8],
+  '2024-25': [382.2,922.0,940.5,807.5,802.0,683,680.1,706.0,538.5,673.6,852,1775.7],
+  '2025-26': [907.4,1555.3,1371.7,1537.2,1322.8,1527.9,1793.0,1829.7,1813.7,1539.2,1346.1,2162.9]
+};
+
+const yearlyTotals = YEARS.map(y => overallMonthly[y].reduce((a,b)=>a+b,0));
+const mvTotals = YEARS.map(y => mvMonthly[y].reduce((a,b)=>a+b,0));
+const mvShare = YEARS.map((y,i) => +((mvTotals[i]/yearlyTotals[i])*100).toFixed(1));
+
+const overallGrowth = YEARS.map((y,i) => {
+  if(i===0) return null;
+  return +((yearlyTotals[i]-yearlyTotals[i-1])/yearlyTotals[i-1]*100).toFixed(1);
+});
+const mvGrowth = YEARS.map((y,i) => {
+  if(i===0) return null;
+  return +((mvTotals[i]-mvTotals[i-1])/mvTotals[i-1]*100).toFixed(1);
+});
+
+const topDealers = [
+  {name:'MANNAT VENTURES', total:63460.3},
+  {name:'BHALLA BUILDING MATERIAL', total:51353.2},
+  {name:'SAINI CEMENT STORE', total:41572.7},
+  {name:'SINGHAL IRON STORE', total:36059.8},
+  {name:'CHANNDI CEMENT & PAINTS', total:28460.7},
+  {name:'GURU NANAK IRON STORE', total:21971.8},
+  {name:'BAKHSHISH SINGH AND SONS', total:20172.5},
+  {name:'CHANDI AGENCIES', total:15542.7},
+  {name:'PIARA SINGH & SONS', total:13740.7},
+  {name:'I R P CEMENT STORE', total:11463.4}
+];
+
+// Dealer per year data for top 5
+const dealerYearly = {
+  'MANNAT VENTURES':      [1285.7,3007.8,5348.2,4535.2,6997.9,6905.3,6910.2,9763.2,18706.9],
+  'BHALLA BUILDING MATERIAL': [2975.5,4791.1,3877.5,5525.9,9198.5,10006.8,9030.0,5947.5,2000],
+  'SAINI CEMENT STORE':   [3169.9,3414.1,4017.1,6377.1,8109.3,5298.1,3760.5,3030.4,4396.2],
+  'SINGHAL IRON STORE':   [2075.8,3640.5,3922.1,3000,4500,4300,3200,3600,5861.1],
+  'CHANNDI CEMENT & PAINTS':[1848.1,1848.0,2049.0,4695.4,10039.6,8684.7,2550.3,1500,1245.7],
+};
+
+// ─────────────────────────────────────────────
+// CHART DEFAULTS
+// ─────────────────────────────────────────────
+Chart.defaults.color = '#8892b0';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.padding = 16;
+
+const gridColor = 'rgba(42,47,74,0.6)';
+const baseGrid = { color: gridColor, drawBorder: false };
+
+function tooltip(extra={}) {
+  return {
+    backgroundColor: '#161929',
+    borderColor: '#2a2f4a',
+    borderWidth: 1,
+    titleColor: '#e8eaf6',
+    bodyColor: '#8892b0',
+    padding: 12,
+    cornerRadius: 8,
+    ...extra
+  };
+}
+
+// ─────────────────────────────────────────────
+// KPI CARDS
+// ─────────────────────────────────────────────
+const grandTotal = yearlyTotals.reduce((a,b)=>a+b,0);
+const mvGrandTotal = mvTotals.reduce((a,b)=>a+b,0);
+const bestGrowthYr = YEARS[overallGrowth.indexOf(Math.max(...overallGrowth.filter(x=>x!==null)))];
+const bestGrowthVal = Math.max(...overallGrowth.filter(x=>x!==null));
+const mvBestGrowthYr = YEARS[mvGrowth.indexOf(Math.max(...mvGrowth.filter(x=>x!==null)))];
+const mvBestGrowthVal = Math.max(...mvGrowth.filter(x=>x!==null));
+const currentShare = mvShare[mvShare.length-1];
+
+const kpis = [
+  { icon:'🏭', label:'Total Market Volume', value: Math.round(grandTotal).toLocaleString(), sub: 'MT since FY 2017-18', color: 'linear-gradient(90deg,#6c63ff,#00d4aa)', c:'linear-gradient(90deg,#6c63ff,#00d4aa)' },
+  { icon:'📦', label:'Mannat Ventures Total', value: Math.round(mvGrandTotal).toLocaleString(), sub: 'MT sold by MV all-time', color: '#6c63ff', c:'linear-gradient(90deg,#6c63ff,#a855f7)' },
+  { icon:'🚀', label:'MV Total Growth', value: '+1,354%', sub: '2017-18 → 2025-26', color: '#00d4aa', c:'linear-gradient(90deg,#00d4aa,#06b6d4)' },
+  { icon:'📈', label:'Peak Market Growth', value: `+${bestGrowthVal}%`, sub: `FY ${bestGrowthYr} vs previous year`, color: '#ffd166', c:'linear-gradient(90deg,#ffd166,#f59e0b)' },
+  { icon:'🎯', label:"MV Market Share (Current)", value: currentShare + '%', sub: `FY 2025-26 — was 6.2% in FY18`, color: '#ff6b6b', c:'linear-gradient(90deg,#ff6b6b,#f43f5e)' },
+  { icon:'🏆', label:'Best MV Growth Year', value: `+${mvBestGrowthVal}%`, sub: `FY ${mvBestGrowthYr}`, color: '#a855f7', c:'linear-gradient(90deg,#a855f7,#6c63ff)' },
+];
+
+const kpiGrid = document.getElementById('kpiGrid');
+kpis.forEach(k => {
+  kpiGrid.innerHTML += `
+    <div class="kpi-card" style="--c:${k.c}">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value" style="color:${k.color}">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`;
+});
+
+// ─────────────────────────────────────────────
+// 1. YEARLY TOTAL BAR CHART
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('yearlyTotalChart'), {
+  type: 'bar',
+  data: {
+    labels: YEARS,
+    datasets: [{
+      label: 'Total Sales (MT)',
+      data: yearlyTotals.map(v => +v.toFixed(0)),
+      backgroundColor: yearlyTotals.map((v,i) =>
+        i === YEARS.length-1
+          ? 'rgba(0,212,170,0.85)'
+          : v === Math.max(...yearlyTotals)
+            ? 'rgba(108,99,255,0.85)'
+            : 'rgba(108,99,255,0.45)'
+      ),
+      borderColor: yearlyTotals.map((v,i) =>
+        i===YEARS.length-1 ? '#00d4aa' : v===Math.max(...yearlyTotals) ? '#6c63ff' : 'rgba(108,99,255,0.3)'
+      ),
+      borderWidth: 2,
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { grid: baseGrid, ticks: { callback: v => v>=1000 ? (v/1000).toFixed(0)+'k' : v } }
+    }
+  }
+});
+
+document.getElementById('yearlyInsights').innerHTML = `
+  <div class="insight"><strong>Best Year:</strong> 2021-22 (59,889 MT)</div>
+  <div class="insight"><strong>2025-26</strong> surpassed 2021-22 peak</div>
+  <div class="insight"><strong>COVID Impact:</strong> Apr'21 dropped 92%</div>
+  <div class="insight"><strong>7-Year CAGR:</strong> ~14%</div>`;
+
+// ─────────────────────────────────────────────
+// 2. GROWTH RATE CHART
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('growthChart'), {
+  type: 'bar',
+  data: {
+    labels: YEARS.slice(1),
+    datasets: [{
+      label: 'YoY Growth %',
+      data: overallGrowth.slice(1),
+      backgroundColor: overallGrowth.slice(1).map(v => v >= 0 ? 'rgba(0,212,170,0.7)' : 'rgba(255,107,107,0.7)'),
+      borderColor: overallGrowth.slice(1).map(v => v >= 0 ? '#00d4aa' : '#ff6b6b'),
+      borderWidth: 2, borderRadius: 6, borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.parsed.y > 0 ? '+' : ''}${ctx.parsed.y}%` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: {
+        grid: baseGrid,
+        ticks: { callback: v => `${v > 0 ? '+' : ''}${v}%` },
+        afterDataLimits(scale) { scale.min = Math.min(scale.min, -25); }
+      }
+    }
+  }
+});
+
+// ─────────────────────────────────────────────
+// 3. HEATMAP
+// ─────────────────────────────────────────────
+(function buildHeatmap() {
+  const allVals = YEARS.flatMap(y => overallMonthly[y]);
+  const maxVal = Math.max(...allVals);
+  const heatContainer = document.getElementById('heatmapContainer');
+  let html = '<div style="overflow-x:auto"><table class="heatmap-table">';
+  html += '<thead><tr><th style="text-align:left;min-width:80px">Year</th>';
+  MONTHS.forEach(m => html += `<th>${m}</th>`);
+  html += '<th>TOTAL</th></tr></thead><tbody>';
+  YEARS.forEach(yr => {
+    const data = overallMonthly[yr];
+    const total = data.reduce((a,b)=>a+b,0);
+    html += `<tr><td class="year-label">${yr}</td>`;
+    data.forEach(v => {
+      const intensity = v / maxVal;
+      const r = Math.round(108 + (0-108)*intensity);
+      const g = Math.round(99 + (212-99)*intensity);
+      const b = Math.round(255 + (170-255)*intensity);
+      const alpha = 0.15 + intensity * 0.75;
+      const textCol = intensity > 0.5 ? '#fff' : '#8892b0';
+      html += `<td style="background:rgba(${r},${g},${b},${alpha});color:${textCol}" title="${v.toFixed(0)} MT">${v>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0)}</td>`;
+    });
+    html += `<td class="row-total">${(total/1000).toFixed(1)}k</td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  heatContainer.innerHTML = html;
+})();
+
+// ─────────────────────────────────────────────
+// 4. MONTHLY BY YEAR INTERACTIVE
+// ─────────────────────────────────────────────
+let activeYear = YEARS[YEARS.length - 1];
+const yearSel = document.getElementById('yearSelector');
+YEARS.forEach(y => {
+  const btn = document.createElement('button');
+  btn.className = 'year-btn' + (y === activeYear ? ' active' : '');
+  btn.textContent = y;
+  btn.onclick = () => {
+    activeYear = y;
+    yearSel.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateMonthlyChart();
+  };
+  yearSel.appendChild(btn);
+});
+
+const monthlyByYearCtx = document.getElementById('monthlyByYearChart');
+const monthlyByYearChart = new Chart(monthlyByYearCtx, {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [] },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: true },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: baseGrid, ticks: { callback: v => v >= 1000 ? (v/1000).toFixed(1)+'k' : v } }
+    }
+  }
+});
+
+function updateMonthlyChart() {
+  const prevYear = YEARS[YEARS.indexOf(activeYear) - 1];
+  const datasets = [{
+    label: activeYear,
+    data: overallMonthly[activeYear],
+    backgroundColor: 'rgba(108,99,255,0.7)',
+    borderColor: '#6c63ff', borderWidth: 2, borderRadius: 6, borderSkipped: false,
+  }];
+  if (prevYear) {
+    datasets.unshift({
+      label: prevYear + ' (prev)',
+      data: overallMonthly[prevYear],
+      backgroundColor: 'rgba(42,47,74,0.7)',
+      borderColor: 'rgba(108,99,255,0.3)', borderWidth: 1, borderRadius: 6, borderSkipped: false,
+    });
+  }
+  monthlyByYearChart.data.datasets = datasets;
+  monthlyByYearChart.update('active');
+}
+updateMonthlyChart();
+
+// ─────────────────────────────────────────────
+// 5. MV ANNUAL CHART
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('mvAnnualChart'), {
+  type: 'line',
+  data: {
+    labels: YEARS,
+    datasets: [{
+      label: 'Mannat Ventures (MT)',
+      data: mvTotals.map(v => +v.toFixed(0)),
+      borderColor: '#6c63ff',
+      backgroundColor: 'rgba(108,99,255,0.12)',
+      borderWidth: 3, pointRadius: 6, pointHoverRadius: 9,
+      pointBackgroundColor: YEARS.map((y,i) => mvTotals[i]===Math.max(...mvTotals) ? '#ffd166' : '#6c63ff'),
+      pointBorderColor: '#1e2235', pointBorderWidth: 2,
+      fill: true, tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: baseGrid, ticks: { callback: v => v>=1000?(v/1000).toFixed(1)+'k':v } }
+    }
+  }
+});
+
+document.getElementById('mvInsights').innerHTML = `
+  <div class="insight"><strong>1,286 MT</strong> in FY18 → <strong>18,707 MT</strong> in FY26</div>
+  <div class="insight"><strong>14.6x</strong> volume growth</div>
+  <div class="insight"><strong>2025-26</strong> — best year ever by far</div>`;
+
+// ─────────────────────────────────────────────
+// 6. MV GROWTH CHART
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('mvGrowthChart'), {
+  type: 'bar',
+  data: {
+    labels: YEARS.slice(1),
+    datasets: [
+      {
+        label: 'MV Growth %',
+        data: mvGrowth.slice(1),
+        backgroundColor: mvGrowth.slice(1).map(v => v >= 0 ? 'rgba(108,99,255,0.8)' : 'rgba(255,107,107,0.7)'),
+        borderColor: mvGrowth.slice(1).map(v => v >= 0 ? '#6c63ff' : '#ff6b6b'),
+        borderWidth: 2, borderRadius: 6, borderSkipped: false,
+      },
+      {
+        label: 'Market Growth %',
+        data: overallGrowth.slice(1),
+        backgroundColor: 'rgba(0,212,170,0.25)',
+        borderColor: '#00d4aa', borderWidth: 2, borderRadius: 4, borderSkipped: false,
+        type: 'line', tension: 0.4, pointRadius: 4, fill: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: true, labels: { boxWidth: 12 } },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y > 0 ? '+' : ''}${ctx.parsed.y}%` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { grid: baseGrid, ticks: { callback: v => `${v > 0 ? '+' : ''}${v}%` } }
+    }
+  }
+});
+
+// ─────────────────────────────────────────────
+// 7. MV MARKET SHARE
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('mvShareChart'), {
+  type: 'line',
+  data: {
+    labels: YEARS,
+    datasets: [{
+      label: 'MV Market Share (%)',
+      data: mvShare,
+      borderColor: '#00d4aa',
+      backgroundColor: 'rgba(0,212,170,0.12)',
+      borderWidth: 3, pointRadius: 6, pointHoverRadius: 9,
+      pointBackgroundColor: mvShare.map((v,i) => i===mvShare.length-1 ? '#ffd166' : '#00d4aa'),
+      pointBorderColor: '#1e2235', pointBorderWidth: 2,
+      fill: true, tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.parsed.y}% market share` } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        grid: baseGrid,
+        min: 0, max: 35,
+        ticks: { callback: v => v + '%' }
+      }
+    }
+  }
+});
+
+// ─────────────────────────────────────────────
+// 8. MV VS MARKET STACKED
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('mvVsMarketChart'), {
+  type: 'bar',
+  data: {
+    labels: YEARS,
+    datasets: [
+      {
+        label: 'Mannat Ventures',
+        data: mvTotals.map(v => +v.toFixed(0)),
+        backgroundColor: 'rgba(108,99,255,0.85)',
+        borderColor: '#6c63ff', borderWidth: 1,
+        borderRadius: { topLeft: 0, topRight: 0 },
+        borderSkipped: false,
+        stack: 'stack0',
+      },
+      {
+        label: 'Other Dealers',
+        data: YEARS.map((y,i) => +(yearlyTotals[i] - mvTotals[i]).toFixed(0)),
+        backgroundColor: 'rgba(42,47,74,0.9)',
+        borderColor: 'rgba(108,99,255,0.3)', borderWidth: 1,
+        borderRadius: { topLeft: 6, topRight: 6 },
+        borderSkipped: false,
+        stack: 'stack0',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: true },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false } },
+      y: { stacked: true, grid: baseGrid, ticks: { callback: v => v>=1000?(v/1000).toFixed(0)+'k':v } }
+    }
+  }
+});
+
+// ─────────────────────────────────────────────
+// 9. MV MONTHLY INTERACTIVE
+// ─────────────────────────────────────────────
+let mvActiveYear = YEARS[YEARS.length - 1];
+const mvYearSel = document.getElementById('mvYearSelector');
+YEARS.forEach(y => {
+  const btn = document.createElement('button');
+  btn.className = 'year-btn' + (y === mvActiveYear ? ' active' : '');
+  btn.textContent = y;
+  btn.onclick = () => {
+    mvActiveYear = y;
+    mvYearSel.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateMVMonthlyChart();
+  };
+  mvYearSel.appendChild(btn);
+});
+
+const mvMonthlyChartObj = new Chart(document.getElementById('mvMonthlyChart'), {
+  type: 'bar',
+  data: { labels: MONTHS, datasets: [] },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: true },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: baseGrid, ticks: { callback: v => v >= 1000 ? (v/1000).toFixed(1)+'k' : v } }
+    }
+  }
+});
+
+function updateMVMonthlyChart() {
+  const prevY = YEARS[YEARS.indexOf(mvActiveYear) - 1];
+  const datasets = [{
+    label: `MV ${mvActiveYear}`,
+    data: mvMonthly[mvActiveYear],
+    backgroundColor: 'rgba(108,99,255,0.8)',
+    borderColor: '#6c63ff', borderWidth: 2, borderRadius: 6, borderSkipped: false,
+  }];
+  if (prevY) {
+    datasets.unshift({
+      label: `MV ${prevY} (prev)`,
+      data: mvMonthly[prevY],
+      backgroundColor: 'rgba(0,212,170,0.3)',
+      borderColor: '#00d4aa', borderWidth: 1, borderRadius: 4, borderSkipped: false,
+    });
+  }
+  mvMonthlyChartObj.data.datasets = datasets;
+  mvMonthlyChartObj.update('active');
+}
+updateMVMonthlyChart();
+
+// ─────────────────────────────────────────────
+// 10. TOP DEALERS HORIZONTAL BAR
+// ─────────────────────────────────────────────
+new Chart(document.getElementById('topDealersChart'), {
+  type: 'bar',
+  data: {
+    labels: topDealers.map(d => d.name.length > 22 ? d.name.substring(0,22)+'…' : d.name),
+    datasets: [{
+      label: 'All-Time MT',
+      data: topDealers.map(d => d.total),
+      backgroundColor: topDealers.map(d =>
+        d.name === 'MANNAT VENTURES' ? 'rgba(108,99,255,0.9)' : 'rgba(108,99,255,0.35)'
+      ),
+      borderColor: topDealers.map(d =>
+        d.name === 'MANNAT VENTURES' ? '#6c63ff' : 'rgba(108,99,255,0.3)'
+      ),
+      borderWidth: 2, borderRadius: 5, borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.parsed.x.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { grid: baseGrid, ticks: { callback: v => v>=1000?(v/1000).toFixed(0)+'k':v } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// ─────────────────────────────────────────────
+// 11. DEALER TABLE
+// ─────────────────────────────────────────────
+(function buildDealerTable() {
+  const totalAllTime = topDealers.reduce((a,d)=>a+d.total,0);
+  let html = '<table class="dealer-table"><thead><tr><th>Rank</th><th>Dealer</th><th>All-Time MT</th><th>Share</th></tr></thead><tbody>';
+  const rankClasses = ['rank-1','rank-2','rank-3'];
+  topDealers.forEach((d,i) => {
+    const share = ((d.total / grandTotal) * 100).toFixed(1);
+    const barPct = (d.total / topDealers[0].total * 100).toFixed(0);
+    const rankCls = i < 3 ? rankClasses[i] : 'rank-n';
+    const isMV = d.name === 'MANNAT VENTURES';
+    html += `<tr class="${isMV ? 'mv-row' : ''}">
+      <td><span class="rank-badge ${rankCls}">${i+1}</span></td>
+      <td class="${isMV ? 'mv-name' : ''}">${d.name}</td>
+      <td>${d.total.toLocaleString()}<div class="dealer-bar" style="width:${barPct}%;background:${isMV ? '#6c63ff':'rgba(108,99,255,0.5)'}"></div></td>
+      <td>${share}%</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('dealerTableContainer').innerHTML = html;
+})();
+
+// ─────────────────────────────────────────────
+// 12. TOP 5 DEALER TREND
+// ─────────────────────────────────────────────
+const dealerColors = {
+  'MANNAT VENTURES': { border: '#6c63ff', bg: 'rgba(108,99,255,0.15)', width: 3 },
+  'BHALLA BUILDING MATERIAL': { border: '#00d4aa', bg: 'rgba(0,212,170,0.1)', width: 2 },
+  'SAINI CEMENT STORE': { border: '#ffd166', bg: 'rgba(255,209,102,0.1)', width: 2 },
+  'SINGHAL IRON STORE': { border: '#ff6b6b', bg: 'rgba(255,107,107,0.1)', width: 2 },
+  'CHANNDI CEMENT & PAINTS': { border: '#a855f7', bg: 'rgba(168,85,247,0.1)', width: 2 },
+};
+const dealerTrendDatasets = Object.entries(dealerYearly).map(([name, data]) => ({
+  label: name.length > 20 ? name.substring(0,20)+'…' : name,
+  data,
+  borderColor: dealerColors[name].border,
+  backgroundColor: dealerColors[name].bg,
+  borderWidth: dealerColors[name].width,
+  pointRadius: 5, pointHoverRadius: 8,
+  pointBackgroundColor: dealerColors[name].border,
+  tension: 0.4, fill: false,
+}));
+
+new Chart(document.getElementById('dealerTrendChart'), {
+  type: 'line',
+  data: { labels: YEARS, datasets: dealerTrendDatasets },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: true, position: 'top' },
+      tooltip: { ...tooltip(), callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} MT` } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: baseGrid, ticks: { callback: v => v>=1000?(v/1000).toFixed(1)+'k':v } }
+    }
+  }
+});
+</script>
+</body>
+</html>
